@@ -271,6 +271,9 @@ export async function getInvoiceData(params: z.infer<typeof getInvoiceDataSchema
   });
 
   const response = await sendAgentRequest("action-szamla_agent_xml", xml);
+  if (!response.parsedXml) {
+    throw new Error("Számlázz.hu API: a számla adatai nem jöttek meg (a válasz nem XML).");
+  }
 
   let pdf: { pdfPath?: string; pdfBase64?: string } = {};
   if (params.pdf && response.parsedXml) {

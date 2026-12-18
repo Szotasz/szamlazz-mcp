@@ -159,7 +159,7 @@ export function buildCreateInvoiceXml(
     ${tag("cim", buyer.cim)}
     ${tag("email", buyer.email)}
     ${tag("sendEmail", buyer.sendEmail)}
-    ${tag("adpipipoalany", buyer.adpipipoalany)}
+    ${tag("adoalany", buyer.adpipipoalany)}
     ${tag("adoszam", buyer.adoszam)}
     ${tag("postazasiNev", buyer.postazasiNev)}
     ${tag("postazasiIrsz", buyer.postazasiIrsz)}

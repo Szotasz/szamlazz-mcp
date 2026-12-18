@@ -12,6 +12,27 @@ export interface SzamlazzResponse {
   parsedXml?: Record<string, unknown>;
 }
 
+export type BodyFormat = "pdf" | "xml" | "text" | "empty" | "unknown";
+
+/**
+ * Decide what a response body is from its first bytes; the Content-Type is only a fallback.
+ * The Agent API sends XML with application/octet-stream too (e.g. action-szamla_agent_xml),
+ * so the header alone cannot tell a PDF from an XML document.
+ * A UTF-8 BOM and leading whitespace are skipped before the check.
+ */
+export function detectBodyFormat(body: Buffer, contentType: string): BodyFormat {
+  let i = 0;
+  if (body.length >= 3 && body[0] === 0xef && body[1] === 0xbb && body[2] === 0xbf) i = 3;
+  while (i < body.length && (body[i] === 0x20 || body[i] === 0x09 || body[i] === 0x0a || body[i] === 0x0d)) i++;
+  if (i >= body.length) return "empty";
+  const head = body.subarray(i, i + 32).toString("latin1");
+  if (head.startsWith("%PDF")) return "pdf";
+  if (head.startsWith("<")) return "xml";
+  if (head.startsWith("[ERR]") || head.startsWith("xmlagentresponse=")) return "text";
+  if (contentType.includes("xml") || contentType.includes("text")) return "text";
+  return "unknown";
+}
+
 /**
  * Send a request to the Számlázz.hu Agent API.
  *
@@ -47,8 +68,6 @@ export async function sendAgentRequest(
   }
 
   const contentType = response.headers.get("content-type") || "";
-  const isXml = contentType.includes("xml") || contentType.includes("text");
-  const isPdf = contentType.includes("pdf") || contentType.includes("octet-stream");
 
   // Extract szlahu_ headers
   const headers: Record<string, string> = {};
@@ -60,6 +79,9 @@ export async function sendAgentRequest(
 
   const arrayBuffer = await response.arrayBuffer();
   const body = Buffer.from(arrayBuffer);
+  const format = detectBodyFormat(body, contentType);
+  const isXml = format === "xml" || format === "text";
+  const isPdf = format === "pdf";
 
   let parsedXml: Record<string, unknown> | undefined;
   if (isXml) {
@@ -87,6 +109,10 @@ export async function sendAgentRequest(
     const errorCode = headers["szlahu_error_code"] || "unknown";
     const errorMsg = headers["szlahu_error"] || "Ismeretlen hiba";
     throw new Error(`Számlázz.hu hiba (kód: ${errorCode}): ${errorMsg}`);
+  }
+
+  if (format === "unknown") {
+    throw new Error(`Számlázz.hu API: ismeretlen válaszformátum (se nem XML, se nem PDF; Content-Type: ${contentType || "nincs"})`);
   }
 
   return {
