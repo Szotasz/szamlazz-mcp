@@ -61,13 +61,15 @@ export const createInvoiceSchema = z.object({
   alairoNeve: z.string().optional().describe("Aláíró neve"),
   // Vevő
   vevoNev: z.string().describe("Vevő neve"),
+  vevoOrszag: z.string().optional().describe("Vevő országa"),
   vevoIrsz: z.string().min(1).describe("Vevő irányítószáma (kötelező)"),
   vevoTelepules: z.string().min(1).describe("Vevő települése (kötelező)"),
   vevoCim: z.string().min(1).describe("Vevő címe (kötelező)"),
   vevoEmail: z.string().optional().describe("Vevő email címe"),
   sendEmail: z.boolean().optional().describe("Számlaértesítő email küldése a vevőnek"),
-  vevoAdoszam: z.string().optional().describe("Vevő adószáma"),
-  vevoAdpipoalany: z.number().optional().describe("Adóalanyiság: 7=nem mag.személy, 1=belföldi adószámmal rendelkező, 0=nem tudjuk"),
+  vevoAdoszam: z.string().optional().describe("Vevő adószáma: magyar adószám (pl. 12345678-1-42), vagy EU-n kívüli (harmadik országbeli) vevő adószáma. EU-n belüli közösségi adószám a vevoAdoszamEU mezőbe kerül."),
+  vevoAdoszamEU: z.string().optional().describe("EU-n belüli vevő közösségi adószáma, országkóddal (pl. DE123456789). Harmadik országbeli adószám a vevoAdoszam mezőbe kerül."),
+  vevoAdpipoalany: z.number().optional().describe("Vevő adóalanyisága (a NAV-nak menő adat): 7 = a vállalkozás az EU-n kívül található, 6 = a vállalkozás az EU-ban található, 1 = rendelkezik magyar adószámmal, 0 = nem tudjuk, rendelkezik-e adószámmal, -1 = nincs adószám"),
   // Tételek
   tetelek: z.array(invoiceItemSchema).min(1).max(500).describe("Számla tételei"),
 });
@@ -112,6 +114,7 @@ export async function createInvoice(params: z.infer<typeof createInvoiceSchema>)
     },
     {
       nev: params.vevoNev,
+      orszag: params.vevoOrszag,
       irsz: params.vevoIrsz,
       telepules: params.vevoTelepules,
       cim: params.vevoCim,
@@ -119,6 +122,7 @@ export async function createInvoice(params: z.infer<typeof createInvoiceSchema>)
       sendEmail: params.sendEmail,
       adpipipoalany: params.vevoAdpipoalany,
       adoszam: params.vevoAdoszam,
+      adoszamEU: params.vevoAdoszamEU,
     },
     params.tetelek
   );

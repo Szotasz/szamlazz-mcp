@@ -146,3 +146,44 @@ test("send_receipt: without the optional fields only <email> is in the block", (
   assert.ok(m);
   assert.equal(m[1].trim(), "<email>a@pelda.hu</email>");
 });
+
+// Point 3. Source: docs.szamlazz.hu/hu/agent/generating_invoice/xml ("Lehetséges értékek az adoalany mezőhöz")
+// and vevoTipus of xmlszamla.xsd (sha256 335bad5a...55c9e2, 17148 bytes, fetched 2026-12-19).
+const VEVO_SEQUENCE = ["nev", "orszag", "irsz", "telepules", "cim", "email", "sendEmail", "adoalany", "adoszam", "csoportazonosito",
+  "adoszamEU", "postazasiNev", "postazasiOrszag", "postazasiIrsz", "postazasiTelepules", "postazasiCim", "vevoFokonyv", "azonosito",
+  "alairoNeve", "telefonszam", "megjegyzes"];
+
+test("create_invoice: the adoalany description gives the documented meaning of each value", () => {
+  const d = createInvoiceSchema.shape.vevoAdpipoalany.description ?? "";
+  for (const part of ["7 = a vállalkozás az EU-n kívül található", "6 = a vállalkozás az EU-ban található",
+    "1 = rendelkezik magyar adószámmal", "0 = nem tudjuk, rendelkezik-e adószámmal", "-1 = nincs adószám"]) {
+    assert.ok(d.includes(part), `${part} | ${d}`);
+  }
+  assert.doesNotMatch(d, /nem mag\.személy/);
+});
+
+test("the buyer block follows the vevoTipus sequence, orszag and adoszamEU included", () => {
+  const xml = buildCreateInvoiceXml({ szamlaagentkulcs: "k" }, { keltDatum: "2026-01-01", teljesitesDatum: "2026-01-01", fizetesiHataridoDatum: "2026-01-08", fizmod: "x" }, {},
+    { nev: "V", orszag: "Németország", irsz: "10115", telepules: "Berlin", cim: "C", email: "a@pelda.hu", sendEmail: false, adpipipoalany: 6,
+      adoszam: "12345678-1-42", adoszamEU: "DE123456789", postazasiNev: "P", postazasiIrsz: "1", postazasiTelepules: "T", postazasiCim: "C", telefonszam: "0630", megjegyzes: "M" },
+    [ITEM]);
+  const block = xml.match(/<vevo>([\s\S]*?)<\/vevo>/)![1];
+  const names = [...block.matchAll(/<([A-Za-z]+)>/g)].map((m) => m[1]);
+  assert.ok(["orszag", "adoszam", "adoszamEU"].every((n) => names.includes(n)), names.join(","));
+  const pos = names.map((n) => VEVO_SEQUENCE.indexOf(n));
+  assert.ok(pos.every((p, i) => p >= 0 && (i === 0 || p > pos[i - 1])), names.join(","));
+});
+
+test("create_invoice: vevoOrszag and vevoAdoszamEU reach the request XML", async () => {
+  initHostedConfig("teszt", "Teszt Kft", "test-key");
+  let sent = "";
+  globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+    const form = init?.body as FormData;
+    sent = await (form.get("action-xmlagentxmlfile") as Blob).text();
+    return new Response(new Uint8Array(Buffer.from("<xmlszamlavalasz><sikeres>true</sikeres></xmlszamlavalasz>")), { status: 200, headers: { "content-type": "application/octet-stream" } });
+  }) as typeof fetch;
+  await createInvoice({ ...INVOICE_INPUT, vevoOrszag: "Németország", vevoAdoszamEU: "DE123456789", vevoAdpipoalany: 6 });
+  assert.match(sent, /<orszag>Németország<\/orszag>/);
+  assert.match(sent, /<adoszamEU>DE123456789<\/adoszamEU>/);
+  assert.match(sent, /<adoalany>6<\/adoalany>/);
+});

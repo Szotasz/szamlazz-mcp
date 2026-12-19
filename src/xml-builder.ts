@@ -62,6 +62,7 @@ export interface InvoiceSeller {
 
 export interface InvoiceBuyer {
   nev: string;
+  orszag?: string;
   irsz?: string;
   telepules?: string;
   cim?: string;
@@ -69,6 +70,7 @@ export interface InvoiceBuyer {
   sendEmail?: boolean;
   adpipipoalany?: number;
   adoszam?: string;
+  adoszamEU?: string;
   postazasiNev?: string;
   postazasiIrsz?: string;
   postazasiTelepules?: string;
@@ -152,6 +154,7 @@ export function buildCreateInvoiceXml(
   </elado>
   <vevo>
     ${tag("nev", buyer.nev)}
+    ${tag("orszag", buyer.orszag)}
     ${tag("irsz", buyer.irsz)}
     ${tag("telepules", buyer.telepules)}
     ${tag("cim", buyer.cim)}
@@ -159,6 +162,7 @@ export function buildCreateInvoiceXml(
     ${tag("sendEmail", buyer.sendEmail)}
     ${tag("adoalany", buyer.adpipipoalany)}
     ${tag("adoszam", buyer.adoszam)}
+    ${tag("adoszamEU", buyer.adoszamEU)}
     ${tag("postazasiNev", buyer.postazasiNev)}
     ${tag("postazasiIrsz", buyer.postazasiIrsz)}
     ${tag("postazasiTelepules", buyer.postazasiTelepules)}
