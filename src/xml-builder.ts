@@ -25,7 +25,6 @@ function tag(name: string, value: string | number | boolean | undefined | null):
 export interface InvoiceSettings {
   szamlaagentkulcs: string;
   eszamla?: boolean;
-  kulcstartojelszo?: string;
   szamlaLetoltes?: boolean;
   szamlaLetoltesPld?: number;
   valaszVerzio?: number;
@@ -119,7 +118,6 @@ export function buildCreateInvoiceXml(
   <beallitasok>
     ${tag("szamlaagentkulcs", settings.szamlaagentkulcs)}
     ${tag("eszamla", settings.eszamla ?? true)}
-    ${tag("kulcstartojelszo", settings.kulcstartojelszo)}
     ${tag("szamlaLetoltes", settings.szamlaLetoltes ?? true)}
     ${tag("szamlaLetoltesPld", settings.szamlaLetoltesPld)}
     ${tag("valaszVerzio", settings.valaszVerzio ?? 2)}
@@ -184,7 +182,6 @@ export interface ReverseInvoiceParams {
   teljesitesDatum: string;
   tipus?: string;
   eszamla?: boolean;
-  kulcstartojelszo?: string;
   szamlaLetoltes?: boolean;
   szamlaLetoltesPld?: number;
   valaszVerzio?: number;
@@ -196,7 +193,6 @@ export function buildReverseInvoiceXml(params: ReverseInvoiceParams): string {
   <beallitasok>
     ${tag("szamlaagentkulcs", params.szamlaagentkulcs)}
     ${tag("eszamla", params.eszamla ?? true)}
-    ${tag("kulcstartojelszo", params.kulcstartojelszo)}
     ${tag("szamlaLetoltes", params.szamlaLetoltes ?? true)}
     ${tag("szamlaLetoltesPld", params.szamlaLetoltesPld)}
     ${tag("valaszVerzio", params.valaszVerzio ?? 2)}
@@ -246,7 +242,7 @@ export function buildRegisterPaymentXml(params: RegisterPaymentParams): string {
   <beallitasok>
     ${tag("szamlaagentkulcs", params.szamlaagentkulcs)}
     ${tag("szamlaszam", params.szamlaszam)}
-    ${tag("additiv", params.additiv ?? false)}
+    ${tag("additiv", params.additiv ?? true)}
   </beallitasok>${paymentsXml}
 </xmlszamlakifiz>`;
 }
@@ -464,6 +460,9 @@ export interface SendReceiptParams {
   szamlaagentkulcs: string;
   nyugtaszam: string;
   email: string;
+  emailReplyto?: string;
+  emailTargy?: string;
+  emailSzoveg?: string;
 }
 
 export function buildSendReceiptXml(params: SendReceiptParams): string {
@@ -475,8 +474,11 @@ export function buildSendReceiptXml(params: SendReceiptParams): string {
   <fejlec>
     ${tag("nyugtaszam", params.nyugtaszam)}
   </fejlec>
-  <emailBeallitasok>
+  <emailKuldes>
     ${tag("email", params.email)}
-  </emailBeallitasok>
+    ${tag("emailReplyto", params.emailReplyto)}
+    ${tag("emailTargy", params.emailTargy)}
+    ${tag("emailSzoveg", params.emailSzoveg)}
+  </emailKuldes>
 </xmlnyugtasend>`;
 }

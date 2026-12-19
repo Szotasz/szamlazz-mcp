@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { loadConfig, getCompanyApiKey, handlePdf, sanitizeFilename } from "../config.js";
-import { sendAgentRequest, extractPdfFromXml, extractMetadata, isSuccessResponse, sanitizeResponseXml } from "../api.js";
+import { sendAgentRequest, extractBodyError, extractPdfFromXml, extractMetadata, isSuccessResponse, sanitizeResponseXml } from "../api.js";
 import {
   buildCreateInvoiceXml,
   buildReverseInvoiceXml,
@@ -50,7 +50,6 @@ export const createInvoiceSchema = z.object({
   helyesbitoszamla: z.boolean().optional().describe("Helyesbítő számla"),
   helyesbitettSzamlaszam: z.string().optional().describe("Helyesbített számla száma"),
   eszamla: z.boolean().optional().describe("E-számla (alapértelmezett: true)"),
-  kulcstartojelszo: z.string().optional().describe("Kulcstartó jelszó e-számlához"),
   arfolyamBank: z.string().optional().describe("Árfolyam bank (deviza számlánál, pl. 'MNB')"),
   arfolyam: z.number().optional().describe("Árfolyam (deviza számlánál, 0 = MNB aktuális)"),
   // Eladó
@@ -62,9 +61,9 @@ export const createInvoiceSchema = z.object({
   alairoNeve: z.string().optional().describe("Aláíró neve"),
   // Vevő
   vevoNev: z.string().describe("Vevő neve"),
-  vevoIrsz: z.string().optional().describe("Vevő irányítószáma"),
-  vevoTelepules: z.string().optional().describe("Vevő települése"),
-  vevoCim: z.string().optional().describe("Vevő címe"),
+  vevoIrsz: z.string().min(1).describe("Vevő irányítószáma (kötelező)"),
+  vevoTelepules: z.string().min(1).describe("Vevő települése (kötelező)"),
+  vevoCim: z.string().min(1).describe("Vevő címe (kötelező)"),
   vevoEmail: z.string().optional().describe("Vevő email címe"),
   sendEmail: z.boolean().optional().describe("Számlaértesítő email küldése a vevőnek"),
   vevoAdoszam: z.string().optional().describe("Vevő adószáma"),
@@ -81,7 +80,6 @@ export async function createInvoice(params: z.infer<typeof createInvoiceSchema>)
     {
       szamlaagentkulcs: company.apiKey,
       eszamla: params.eszamla,
-      kulcstartojelszo: params.kulcstartojelszo,
       szamlaLetoltes: true,
       valaszVerzio: 2,
     },
@@ -139,6 +137,7 @@ export async function createInvoice(params: z.infer<typeof createInvoiceSchema>)
 
   return JSON.stringify({
     success,
+    ...extractBodyError(response),
     szamlaszam: meta.szamlaszam,
     netto: meta.netto,
     brutto: meta.brutto,
@@ -157,7 +156,6 @@ export const reverseInvoiceSchema = z.object({
   keltDatum: dateField("Sztornó számla kelte (YYYY-MM-DD)"),
   teljesitesDatum: dateField("Sztornó teljesítés dátuma (YYYY-MM-DD)"),
   eszamla: z.boolean().optional().describe("E-számla (alapértelmezett: true)"),
-  kulcstartojelszo: z.string().optional().describe("Kulcstartó jelszó"),
 });
 
 export async function reverseInvoice(params: z.infer<typeof reverseInvoiceSchema>): Promise<string> {
@@ -170,7 +168,6 @@ export async function reverseInvoice(params: z.infer<typeof reverseInvoiceSchema
     keltDatum: params.keltDatum,
     teljesitesDatum: params.teljesitesDatum,
     eszamla: params.eszamla,
-    kulcstartojelszo: params.kulcstartojelszo,
     szamlaLetoltes: true,
     valaszVerzio: 2,
   });
@@ -189,6 +186,7 @@ export async function reverseInvoice(params: z.infer<typeof reverseInvoiceSchema
 
   return JSON.stringify({
     success,
+    ...extractBodyError(response),
     sztornoSzamlaszam: meta.szamlaszam,
     netto: meta.netto,
     brutto: meta.brutto,
@@ -236,6 +234,7 @@ export async function getInvoicePdf(params: z.infer<typeof getInvoicePdfSchema>)
 
   return JSON.stringify({
     success,
+    ...extractBodyError(response),
     szamlaszam: meta.szamlaszam || params.szamlaszam,
     netto: meta.netto,
     brutto: meta.brutto,
@@ -306,7 +305,7 @@ const paymentEntrySchema = z.object({
 export const registerPaymentSchema = z.object({
   company: companyParam,
   szamlaszam: z.string().describe("A számla száma"),
-  additiv: z.boolean().optional().describe("Ha true, nem törli a korábbi jóváírásokat (alapértelmezett: false)"),
+  additiv: z.boolean().optional().describe("Alapértelmezett: true, a korábbi jóváírások megmaradnak, az új hozzájuk adódik. false: az új jóváírások a korábbiak HELYÉRE lépnek (a korábbiak törlődnek)."),
   payments: z.array(paymentEntrySchema).min(1).max(5).describe("Fizetési bejegyzések (max 5 egy számlához)"),
 });
 
@@ -327,6 +326,7 @@ export async function registerPayment(params: z.infer<typeof registerPaymentSche
 
   return JSON.stringify({
     success,
+    ...extractBodyError(response),
     szamlaszam: meta.szamlaszam || params.szamlaszam,
     netto: meta.netto,
     brutto: meta.brutto,
@@ -362,6 +362,7 @@ export async function deleteProforma(params: z.infer<typeof deleteProformaSchema
 
   return JSON.stringify({
     success,
+    ...extractBodyError(response),
     message: success ? "Díjbekérő sikeresen törölve." : "Díjbekérő törlése sikertelen.",
     details: response.parsedXml ? sanitizeResponseXml(response.parsedXml) : undefined,
   });
