@@ -88,7 +88,8 @@ export async function sendAgentRequest(
     try {
       const parser = new XMLParser({
         ignoreAttributes: false,
-        parseTagValue: true,
+        // false: a digit-only field (irsz "0123", a bank account number) stays a string (#4, point 8).
+        parseTagValue: false,
         trimValues: true,
       });
       const text = body.toString("utf-8");
@@ -126,14 +127,16 @@ export async function sendAgentRequest(
 }
 
 /**
- * Extract PDF from an XML response (base64 encoded in <pdf> tag).
+ * Extract PDF from an XML response: base64 in <pdf> (invoice) or <nyugtaPdf> (xmlnyugtavalasz, #4 point 1).
  */
 export function extractPdfFromXml(parsedXml: Record<string, unknown>): Buffer | null {
   // Navigate through possible XML structures to find the <pdf> tag
   const findPdf = (obj: unknown): string | null => {
     if (!obj || typeof obj !== "object") return null;
     const record = obj as Record<string, unknown>;
-    if (typeof record["pdf"] === "string") return record["pdf"];
+    for (const key of ["pdf", "nyugtaPdf"]) {
+      if (typeof record[key] === "string" && record[key]) return record[key] as string;
+    }
     for (const value of Object.values(record)) {
       const found = findPdf(value);
       if (found) return found;
@@ -178,6 +181,20 @@ export function isSuccessResponse(response: SzamlazzResponse): boolean {
   }
 
   return false;
+}
+
+/**
+ * The error code and message a failed response carries in its XML body (<hibakod>, <hibauzenet>).
+ * Receipt operations report errors only there, without a szlahu_error header (#4, point 7).
+ */
+export function extractBodyError(response: SzamlazzResponse): { hibakod?: string; hibauzenet?: string } {
+  if (!response.parsedXml || isSuccessResponse(response)) return {};
+  const out: { hibakod?: string; hibauzenet?: string } = {};
+  const kod = extractField(response.parsedXml, "hibakod");
+  const uzenet = extractField(response.parsedXml, "hibauzenet");
+  if (kod !== undefined && kod !== "") out.hibakod = String(kod);
+  if (uzenet !== undefined && uzenet !== "") out.hibauzenet = String(uzenet);
+  return out;
 }
 
 /**

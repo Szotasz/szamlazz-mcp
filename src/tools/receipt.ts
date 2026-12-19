@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { loadConfig, getCompanyApiKey, handlePdf, sanitizeFilename } from "../config.js";
-import { sendAgentRequest, extractPdfFromXml, isSuccessResponse, extractField, sanitizeResponseXml } from "../api.js";
+import { sendAgentRequest, extractBodyError, extractPdfFromXml, isSuccessResponse, extractField, sanitizeResponseXml } from "../api.js";
 import {
   buildCreateReceiptXml,
   buildReverseReceiptXml,
@@ -90,6 +90,7 @@ export async function createReceipt(params: z.infer<typeof createReceiptSchema>)
 
   return JSON.stringify({
     success,
+    ...extractBodyError(response),
     nyugtaszam,
     ...pdf,
   });
@@ -128,6 +129,7 @@ export async function reverseReceipt(params: z.infer<typeof reverseReceiptSchema
 
   return JSON.stringify({
     success,
+    ...extractBodyError(response),
     message: success ? "Nyugta sikeresen sztornózva." : "Nyugta sztornó sikertelen.",
     ...pdf,
   });
@@ -168,6 +170,7 @@ export async function getReceipt(params: z.infer<typeof getReceiptSchema>): Prom
 
   return JSON.stringify({
     success,
+    ...extractBodyError(response),
     data: cleanedXml,
     ...pdf,
   });
@@ -181,6 +184,9 @@ export const sendReceiptSchema = z.object({
   company: companyParam,
   nyugtaszam: z.string().describe("A kiküldendő nyugta száma"),
   email: z.string().regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Érvénytelen email formátum").describe("Címzett email cím"),
+  emailReplyto: z.string().optional().describe("Válasz email cím"),
+  emailTargy: z.string().optional().describe("Az email tárgya"),
+  emailSzoveg: z.string().optional().describe("Az email szövege"),
 });
 
 export async function sendReceipt(params: z.infer<typeof sendReceiptSchema>): Promise<string> {
@@ -191,6 +197,9 @@ export async function sendReceipt(params: z.infer<typeof sendReceiptSchema>): Pr
     szamlaagentkulcs: company.apiKey,
     nyugtaszam: params.nyugtaszam,
     email: params.email,
+    emailReplyto: params.emailReplyto,
+    emailTargy: params.emailTargy,
+    emailSzoveg: params.emailSzoveg,
   });
 
   const response = await sendAgentRequest("action-szamla_agent_nyugta_send", xml);
@@ -198,6 +207,7 @@ export async function sendReceipt(params: z.infer<typeof sendReceiptSchema>): Pr
 
   return JSON.stringify({
     success,
+    ...extractBodyError(response),
     message: success
       ? `Nyugta (${params.nyugtaszam}) sikeresen elküldve: ${params.email}`
       : "Nyugta kiküldés sikertelen.",
