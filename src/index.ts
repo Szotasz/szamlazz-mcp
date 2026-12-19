@@ -68,7 +68,7 @@ function autoSetupFromEnv(): void {
 function createServer(): McpServer {
   const server = new McpServer({
     name: "szamlazz-hu",
-    version: "1.0.0",
+    version: "2.0.0",
     description: "Számlázz.hu Agent API MCP szerver - számlák és nyugták kezelése több céges környezetben",
   });
 
