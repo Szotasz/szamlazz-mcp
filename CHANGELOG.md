@@ -1,0 +1,29 @@
+# Változások
+
+## 2.0.0
+
+A főverzió azért lép, mert két változás a meglévő hívókat érinti (lásd lent). A javítások a [#3](https://github.com/Szotasz/szamlazz-mcp/pull/3) és az [#5](https://github.com/Szotasz/szamlazz-mcp/pull/5) PR-ből jönnek, az [#2](https://github.com/Szotasz/szamlazz-mcp/issues/2) és a [#4](https://github.com/Szotasz/szamlazz-mcp/issues/4) bejelentés alapján.
+
+### Viselkedés-változások a hívóknak
+
+- **`register_payment`: az `additiv` alapértéke `true` lett** (korábban `false`). Az új alapértékkel a korábbi jóváírások megmaradnak, az új jóváírás hozzájuk adódik. Ezért **egy megismételt hívás duplán rögzíti ugyanazt a fizetést**: ha egy hívás eredménye bizonytalan (például időtúllépés), ellenőrizd a számlát, mielőtt újra hívod. Aki a korábbi jóváírásokat le akarja cserélni, annak kifejezetten `additiv: false`-t kell adnia.
+- **`create_invoice`: a vevő címe kötelező.** A `vevoIrsz`, `vevoTelepules` és `vevoCim` nem hiányozhat és nem lehet üres (a Számla Agent `xmlszamla.xsd` sémája is kötelezőnek írja). A cím nélküli hívást már az eszköz sémája elutasítja, nem csak az API.
+
+### Egyéb, a hívót is érintő változások
+
+- **`vevoAdpipoalany`**: a paraméter neve és az elfogadott értékek változatlanok, a leírás viszont most a dokumentált jelentést adja: 7 = EU-n kívüli vállalkozás, 6 = EU-s vállalkozás, 1 = magyar adószámmal rendelkezik, 0 = nem ismert, van-e adószáma, -1 = nincs adószáma. A korábbi leírás alapján egy belföldi céges vevő 7-es értékkel mehetett ki; a korábban kiállított számlákat ez a verzió nem érinti.
+- **`kulcstartojelszo`**: kikerült a `create_invoice` és a `reverse_invoice` paraméterei közül (egyik séma sem ismeri). Aki még átadja, nem kap hibát: az érték nem kerül a kérésbe.
+- **Új, opcionális paraméterek**: `vevoAdoszamEU` (az EU-s adószám, ami nem az `adoszam` mezőbe való) és `vevoOrszag` a `create_invoice`-ban; `emailReplyto`, `emailTargy`, `emailSzoveg` a `send_receipt`-ben.
+
+### Javítások
+
+- A nyugta-PDF (`get_receipt`, `create_receipt`, `reverse_receipt`) a válasz `<nyugtaPdf>` eleméből is kiolvasható.
+- `send_receipt`: az e-mail blokk neve `<emailKuldes>`.
+- A vevő adóalany-adata `<adoalany>` elemként megy (korábban hibás elemnévvel, amit az API elutasított).
+- `get_invoice_data`: a válasz formátumát (XML, PDF, szöveg) a válasz tartalma dönti el, nem a Content-Type; üres válasz hibát ad sikeres, üres adat helyett.
+- Hibakód és hibaüzenet a válasz törzséből is (`hibakod`, `hibauzenet`), ha a válasz nem sikeres.
+- A csak számjegyből álló mezők (irányítószám, telefonszám, rendelésszám, bankszámlaszám) megtartják a vezető nullát.
+
+### Ismert korlát
+
+Csak a számla-séma (`xmlszamla.xsd`) bájtpontos letöltés ellen ellenőrzött. A nyugta-változások a bejelentő `xmllint`-kimenetére és a dokumentáció összefoglalójára épülnek; élő Számlázz.hu-hívás a tesztekben nincs.
