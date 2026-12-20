@@ -8,6 +8,7 @@ A főverzió azért lép, mert két változás a meglévő hívókat érinti (l�
 
 - **`register_payment`: az `additiv` alapértéke `true` lett** (korábban `false`). Az új alapértékkel a korábbi jóváírások megmaradnak, az új jóváírás hozzájuk adódik. Ezért **egy megismételt hívás duplán rögzíti ugyanazt a fizetést**: ha egy hívás eredménye bizonytalan (például időtúllépés), ellenőrizd a számlát, mielőtt újra hívod. Aki a korábbi jóváírásokat le akarja cserélni, annak kifejezetten `additiv: false`-t kell adnia.
 - **`create_invoice`: a vevő címe kötelező.** A `vevoIrsz`, `vevoTelepules` és `vevoCim` nem hiányozhat és nem lehet üres (a Számla Agent `xmlszamla.xsd` sémája is kötelezőnek írja). A cím nélküli hívást már az eszköz sémája elutasítja, nem csak az API.
+- **`create_invoice`: a `vevoAdpipoalany` csak a dokumentált értékeket fogadja el** (7, 6, 1, 0, -1). Más szám (például 2, 5 vagy -2) eddig a NAV-nak menő számlaadatba került; most az eszköz sémája elutasítja, még a kiállítás előtt. A mező továbbra is elhagyható.
 
 ### Egyéb, a hívót is érintő változások
 

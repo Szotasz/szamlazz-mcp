@@ -162,6 +162,17 @@ test("create_invoice: the adoalany description gives the documented meaning of e
   assert.doesNotMatch(d, /nem mag\.személy/);
 });
 
+// Dani 6426323886 (1): the value goes to NAV on an invoice that cannot be withdrawn, so only the documented values pass
+test("create_invoice: adoalany takes the documented values only, and may be omitted", () => {
+  for (const v of [7, 6, 1, 0, -1]) {
+    assert.equal(createInvoiceSchema.safeParse({ ...INVOICE_INPUT, vevoAdpipoalany: v }).success, true, String(v));
+  }
+  for (const v of [2, 5, 8, -2, 1.5, "7", null]) {
+    assert.equal(createInvoiceSchema.safeParse({ ...INVOICE_INPUT, vevoAdpipoalany: v }).success, false, String(v));
+  }
+  assert.equal(createInvoiceSchema.safeParse(INVOICE_INPUT).success, true);
+});
+
 test("the buyer block follows the vevoTipus sequence, orszag and adoszamEU included", () => {
   const xml = buildCreateInvoiceXml({ szamlaagentkulcs: "k" }, { keltDatum: "2026-01-01", teljesitesDatum: "2026-01-01", fizetesiHataridoDatum: "2026-01-08", fizmod: "x" }, {},
     { nev: "V", orszag: "Németország", irsz: "10115", telepules: "Berlin", cim: "C", email: "a@pelda.hu", sendEmail: false, adpipipoalany: 6,

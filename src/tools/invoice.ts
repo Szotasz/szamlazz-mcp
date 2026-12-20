@@ -69,7 +69,9 @@ export const createInvoiceSchema = z.object({
   sendEmail: z.boolean().optional().describe("Számlaértesítő email küldése a vevőnek"),
   vevoAdoszam: z.string().optional().describe("Vevő adószáma: magyar adószám (pl. 12345678-1-42), vagy EU-n kívüli (harmadik országbeli) vevő adószáma. EU-n belüli közösségi adószám a vevoAdoszamEU mezőbe kerül."),
   vevoAdoszamEU: z.string().optional().describe("EU-n belüli vevő közösségi adószáma, országkóddal (pl. DE123456789). Harmadik országbeli adószám a vevoAdoszam mezőbe kerül."),
-  vevoAdpipoalany: z.number().optional().describe("Vevő adóalanyisága (a NAV-nak menő adat): 7 = a vállalkozás az EU-n kívül található, 6 = a vállalkozás az EU-ban található, 1 = rendelkezik magyar adószámmal, 0 = nem tudjuk, rendelkezik-e adószámmal, -1 = nincs adószám"),
+  // the documented values only (docs.szamlazz.hu/hu/agent/generating_invoice/xml, the adoalany comment; the XSD says
+  // int): a value outside them would go to NAV on an invoice that cannot be withdrawn, so the tool rejects it first
+  vevoAdpipoalany: z.union([z.literal(7), z.literal(6), z.literal(1), z.literal(0), z.literal(-1)]).optional().describe("Vevő adóalanyisága (a NAV-nak menő adat): 7 = a vállalkozás az EU-n kívül található, 6 = a vállalkozás az EU-ban található, 1 = rendelkezik magyar adószámmal, 0 = nem tudjuk, rendelkezik-e adószámmal, -1 = nincs adószám"),
   // Tételek
   tetelek: z.array(invoiceItemSchema).min(1).max(500).describe("Számla tételei"),
 });
