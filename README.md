@@ -34,7 +34,7 @@ Könyvelői irodák számára: több cég API kulcsát is kezelheted, és tool h
 
 ### Előfeltételek
 
-- [Node.js](https://nodejs.org/) 18+
+- [Node.js](https://nodejs.org/) 22.12+ (LTS: 22, 24 vagy 26)
 - [Git](https://git-scm.com/)
 - Számlázz.hu fiók Agent API kulccsal ([így generálhatsz](https://tudastar.szamlazz.hu/gyik/kulcs))
 
@@ -99,7 +99,7 @@ Indítsd újra a Claude Desktop-ot.
    ```
    node --version
    ```
-   Ha kiír egy verziószámot (pl. `v22.x.x`), akkor rendben van.
+   Ha `v22` vagy újabb verziószámot ír ki (pl. `v22.x.x`, `v24.x.x`, `v26.x.x`), akkor rendben van.
 
 ### 2. lépés: Git telepítése (ha még nincs)
 
@@ -272,6 +272,15 @@ A PDF fájlok alapértelmezetten a `~/Szamlak/{cégnév}/` mappába kerülnek me
 - Fetch timeout (30s) az API hívásoknál
 - Input validáció (dátumformátum, email, tömb méretek)
 - Az API kommunikáció kizárólag HTTPS-en történik
+
+## Fejlesztés és tesztek
+
+```bash
+npm test               # build + az összes teszt (node:test)
+npm run test:coverage  # ugyanez lefedettségi riporttal
+```
+
+A tesztek nem hívják élőben a Számlázz.hu API-t (a `fetch` helyére álválasz kerül), és nem nyúlnak a valódi home könyvtárhoz: a fájlrendszert használó tesztek ideiglenes könyvtárban futnak. A `server.test.ts` a lefordított szervert indítja el stdio-n, ahogy egy MCP kliens.
 
 ## Számlázz.hu Agent API
 
