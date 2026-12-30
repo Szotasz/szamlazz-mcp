@@ -1,5 +1,12 @@
 # Változások
 
+## Kiadatlan
+
+- **Node.js 22.12 a minimum** (`engines.node: >=22.12`; az MCP SDK `@hono/node-server` függősége ennél régebbin nem fut); támogatott és tesztelt LTS-verziók: 22, 24, 26. A típusellenőrzés a minimum, a Node 22 API-ja szerint fut (`@types/node` 22). A fejlesztői verzió (`.nvmrc`) és a Docker image (`node:26-alpine`, `npm ci --omit=dev`) Node 26.
+- Frissített függőségek: `@modelcontextprotocol/sdk` 1.32, `fast-xml-parser` 5.12, `zod` 4.6; az `npm audit` 0 sebezhetőséget jelez.
+- Új tesztek: konfiguráció és cégkezelés (ideiglenes home könyvtárban), az összes tool élő API-hívás nélkül, az XML-kérések escape-elése és alapértékei, valamint a lefordított szerver indítása stdio-n. `npm run test:coverage` lefedettségi riportot ad.
+- GitHub Actions: `npm test` Linuxon, macOS-en és Windows-on, Node 22, 24 és 26 LTS-sel.
+
 ## 2.0.0
 
 A főverzió azért lép, mert két változás a meglévő hívókat érinti (lásd lent). A javítások a [#3](https://github.com/Szotasz/szamlazz-mcp/pull/3) és az [#5](https://github.com/Szotasz/szamlazz-mcp/pull/5) PR-ből jönnek, az [#2](https://github.com/Szotasz/szamlazz-mcp/issues/2) és a [#4](https://github.com/Szotasz/szamlazz-mcp/issues/4) bejelentés alapján.

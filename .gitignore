@@ -4,3 +4,4 @@ dist/
 .env
 *.key
 companies.json
+.nvmrc
